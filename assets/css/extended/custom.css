@@ -678,3 +678,47 @@ details.toc a.active {
   margin-top: calc(var(--gap) * 1.5);
   scroll-margin-top: var(--gap);
 }
+
+/* ============================================================
+   6. 嵌入式 iframe 容器（视频/音频播放器与外链组件）
+   ============================================================ */
+.md-content figure.embed-iframe {
+  margin: 1.35em 0;
+}
+
+.md-content figure.embed-iframe .embed-iframe-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+
+.md-content figure.embed-iframe.align-center .embed-iframe-frame {
+  margin-inline: auto;
+}
+
+.md-content figure.embed-iframe.align-left .embed-iframe-frame {
+  margin-inline-end: auto;
+}
+
+.md-content figure.embed-iframe.align-right .embed-iframe-frame {
+  margin-inline-start: auto;
+}
+
+.md-content figure.embed-iframe.embed-iframe-borderless .embed-iframe-frame {
+  border: none;
+  background: transparent;
+}
+
+.md-content figure.embed-iframe iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.md-content figure.embed-iframe.align-right > figcaption {
+  text-align: end;
+}

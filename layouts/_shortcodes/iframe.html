@@ -1,0 +1,143 @@
+{{- /*
+  通用 iframe 嵌入 Shortcode，用于外链视频/音频播放器与交互式页面嵌入。
+  位置参数：{{< iframe "https://..." [ratio|height] [caption] >}}
+  命名参数：src, ratio, width, height, title, caption, attr, attrlink,
+            align (center|left|right), border (true|false), fullscreen (true|false),
+            loading (lazy|eager), allow, referrerpolicy, sandbox, class, anchor
+*/ -}}
+{{- $src := "" -}}
+{{- $ratio := "" -}}
+{{- $width := "" -}}
+{{- $height := "" -}}
+{{- $title := "" -}}
+{{- $caption := "" -}}
+{{- $attr := "" -}}
+{{- $attrlink := "" -}}
+{{- $align := "center" -}}
+{{- $border := true -}}
+{{- $fullscreen := true -}}
+{{- $loading := "lazy" -}}
+{{- $allow := "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" -}}
+{{- $referrerpolicy := "strict-origin-when-cross-origin" -}}
+{{- $sandbox := "" -}}
+{{- $class := "" -}}
+{{- $anchor := "" -}}
+
+{{- if .IsNamedParams -}}
+  {{- with .Get "src" -}}{{- $src = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "ratio" -}}{{- $ratio = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "width" -}}{{- $width = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "height" -}}{{- $height = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "title" -}}{{- $title = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "caption" -}}{{- $caption = printf "%v" . -}}{{- end -}}
+  {{- with .Get "attr" -}}{{- $attr = printf "%v" . -}}{{- end -}}
+  {{- with .Get "attrlink" -}}{{- $attrlink = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "align" -}}{{- $align = lower (strings.TrimSpace (printf "%v" .)) -}}{{- end -}}
+  {{- if isset .Params "border" -}}
+    {{- $val := .Get "border" -}}
+    {{- if or (eq $val false) (eq (lower (printf "%v" $val)) "false") (eq (printf "%v" $val) "0") -}}
+      {{- $border = false -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if isset .Params "fullscreen" -}}
+    {{- $val := .Get "fullscreen" -}}
+    {{- if or (eq $val false) (eq (lower (printf "%v" $val)) "false") (eq (printf "%v" $val) "0") -}}
+      {{- $fullscreen = false -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with .Get "loading" -}}{{- $loading = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- if isset .Params "allow" -}}{{- $allow = strings.TrimSpace (printf "%v" (.Get "allow")) -}}{{- end -}}
+  {{- if isset .Params "referrerpolicy" -}}{{- $referrerpolicy = strings.TrimSpace (printf "%v" (.Get "referrerpolicy")) -}}{{- end -}}
+  {{- with .Get "sandbox" -}}{{- $sandbox = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "class" -}}{{- $class = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "anchor" -}}{{- $anchor = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+{{- else -}}
+  {{- with .Get 0 -}}{{- $src = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get 1 -}}
+    {{- $arg1 := strings.TrimSpace (printf "%v" .) -}}
+    {{- if or (strings.Contains $arg1 "/") (strings.Contains $arg1 ":") -}}
+      {{- $ratio = $arg1 -}}
+    {{- else -}}
+      {{- $height = $arg1 -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with .Get 2 -}}{{- $caption = printf "%v" . -}}{{- end -}}
+{{- end -}}
+
+{{- if not $src -}}
+  {{- errorf "iframe shortcode 缺少必填参数 src（位置：%s）" .Position -}}
+{{- end -}}
+
+{{- /* 纯数字宽高自动补全 px；比例兼容 16:9 与 16/9 */ -}}
+{{- if and $width (findRE `^[0-9]+(\.[0-9]+)?$` $width) -}}
+  {{- $width = printf "%spx" $width -}}
+{{- end -}}
+{{- if and $height (findRE `^[0-9]+(\.[0-9]+)?$` $height) -}}
+  {{- $height = printf "%spx" $height -}}
+{{- end -}}
+{{- if $ratio -}}
+  {{- $ratio = replace $ratio ":" " / " -}}
+  {{- $ratio = replaceRE `\s*/\s*` " / " $ratio -}}
+{{- end -}}
+
+{{- $resolvedTitle := $title -}}
+{{- if not $resolvedTitle -}}
+  {{- if $caption -}}
+    {{- $resolvedTitle = $caption | markdownify | plainify | strings.TrimSpace -}}
+  {{- else -}}
+    {{- $resolvedTitle = "嵌入式内容" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $figureClasses := slice "embed-iframe" -}}
+{{- if or (eq $align "center") (eq $align "left") (eq $align "right") -}}
+  {{- $figureClasses = $figureClasses | append (printf "align-%s" $align) -}}
+{{- end -}}
+{{- if not $border -}}
+  {{- $figureClasses = $figureClasses | append "embed-iframe-borderless" -}}
+{{- end -}}
+{{- if $class -}}
+  {{- $figureClasses = $figureClasses | append $class -}}
+{{- end -}}
+
+{{- $frameStyles := slice -}}
+{{- if $width -}}
+  {{- $frameStyles = $frameStyles | append (printf "max-width: %s" $width) -}}
+{{- end -}}
+{{- if $height -}}
+  {{- $frameStyles = $frameStyles | append (printf "height: %s" $height) -}}
+{{- else if $ratio -}}
+  {{- $frameStyles = $frameStyles | append (printf "aspect-ratio: %s" $ratio) -}}
+{{- else -}}
+  {{- $frameStyles = $frameStyles | append "aspect-ratio: 16 / 9" -}}
+{{- end -}}
+{{- $frameStyleAttr := delimit $frameStyles "; " -}}
+
+<figure{{ with $anchor }} id="{{ . }}"{{ end }} class="{{ delimit $figureClasses " " }}">
+  <div class="embed-iframe-frame"{{ with $frameStyleAttr }} style="{{ . | safeCSS }}"{{ end }}>
+    <iframe
+      src="{{ $src }}"
+      title="{{ $resolvedTitle }}"
+      {{- with $loading }} loading="{{ . }}"{{ end }}
+      {{- with $allow }} allow="{{ . }}"{{ end }}
+      {{- with $referrerpolicy }} referrerpolicy="{{ . }}"{{ end }}
+      {{- with $sandbox }} sandbox="{{ . }}"{{ end }}
+      {{- if $fullscreen }} allowfullscreen{{ end }}
+    ></iframe>
+  </div>
+  {{- if or $caption $attr -}}
+    <figcaption>
+      <p>
+        {{- with $caption -}}{{- . | markdownify -}}{{- end -}}
+        {{- if and $caption $attr }} {{ end -}}
+        {{- with $attr -}}
+          {{- with $attrlink -}}
+            <a href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $attr | markdownify }}</a>
+          {{- else -}}
+            {{- . | markdownify -}}
+          {{- end -}}
+        {{- end -}}
+      </p>
+    </figcaption>
+  {{- end -}}
+</figure>
