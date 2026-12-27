@@ -8,12 +8,18 @@
 {{- end -}}
 
 {{- $caption := .Get "caption" -}}
+{{- $captionHTML := "" -}}
+{{- $captionPlain := "" -}}
+{{- with $caption -}}
+  {{- $captionHTML = $.Page.RenderString . -}}
+  {{- $captionPlain = $captionHTML | plainify | htmlUnescape | strings.TrimSpace -}}
+{{- end -}}
 {{- $link := .Get "link" -}}
-{{- $alt := .Get "alt" | default $caption -}}
+{{- $alt := .Get "alt" | default $captionPlain -}}
 {{- $class := .Get "class" -}}
 {{- $attr := .Get "attr" -}}
 {{- $attrlink := .Get "attrlink" -}}
-{{- $title := .Get "title" | default $caption -}}
+{{- $title := .Get "title" | default $captionPlain -}}
 {{- $width := .Get "width" -}}
 {{- $height := .Get "height" -}}
 {{- $loading := .Get "loading" | default "lazy" -}}
@@ -34,12 +40,14 @@
     {{- if or $caption $attr -}}
         <figcaption>
             <p>
-            {{- $caption -}}
+            {{- $captionHTML -}}
+            {{- if and $caption $attr }} {{ end -}}
             {{- with $attr -}}
+                {{- $attrHTML := $.Page.RenderString . -}}
                 {{- with $attrlink -}}
-                    <a href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $attr }}</a>
+                    <a href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $attrHTML }}</a>
                 {{- else -}}
-                    {{- $attr -}}
+                    {{- $attrHTML -}}
                 {{- end -}}
             {{- end -}}
             </p>
