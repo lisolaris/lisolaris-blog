@@ -6,11 +6,13 @@
 (function () {
     "use strict";
 
-    // 1. 发布 / 更新时间切换
-    var btn = document.querySelector(".post-meta .meta-date-toggle");
-    if (btn) {
-        var time = btn.querySelector("time");
-        if (time) {
+    // 1. 发布 / 更新时间切换（更新时间与 @commit 链接分离，点击时间切回发布时间，点击 commit 跳转仓库详情）
+    var dateGroup = document.querySelector(".post-meta .meta-date-group");
+    if (dateGroup) {
+        var btn = dateGroup.querySelector(".meta-date-toggle");
+        var time = btn && btn.querySelector("time");
+        var commit = dateGroup.querySelector(".meta-commit-link, .meta-commit-hash");
+        if (btn && time) {
             var showingPublished = true;
             btn.addEventListener("click", function () {
                 showingPublished = !showingPublished;
@@ -18,9 +20,13 @@
                 if (showingPublished) {
                     time.textContent = btn.dataset.published;
                     time.setAttribute("datetime", btn.dataset.publishedIso);
+                    btn.title = "点击查看最后更新时间";
+                    if (commit) commit.hidden = true;
                 } else {
                     time.textContent = btn.dataset.updated;
                     time.setAttribute("datetime", btn.dataset.updatedIso);
+                    btn.title = "点击切回发布时间";
+                    if (commit) commit.hidden = false;
                 }
             });
         }

@@ -2,8 +2,9 @@
 Site override of themes/PaperMod/layouts/_partials/post_meta.html.
 Difference from upstream:
 - On single article pages (eq . page), display the publish time in "2006-01-02 15:04"
-  format; when .GitInfo is available, wrap it in a toggle button so clicking switches
-  between published time and last-commit time ("2006-01-02 15:04 @abcdefg").
+  format; when .GitInfo is available, wrap it in a toggle group so clicking the time
+  switches between published time and last-commit time, accompanied by a separate
+  "@<short-hash>" link pointing to the commit on site.Params.repoURL.
 - On list/archive cards, keep the compact site.Params.DateFormat format.
 */ -}}
 {{- $meta := slice }}
@@ -15,8 +16,16 @@ Difference from upstream:
         {{- with .GitInfo -}}
             {{- $gitDisplay := .AuthorDate | time.Format "2006-01-02 15:04" -}}
             {{- $gitISO := .AuthorDate | time.Format "2006-01-02T15:04:05-07:00" -}}
-            {{- $gitHash := strings.Truncate 7 "" .Hash -}}
-            {{- $meta = $meta | append (printf "<button type=\"button\" class=\"meta-date-toggle\" title=\"点击切换发布 / 更新时间\" aria-label=\"切换查看发布 / 更新时间\" aria-pressed=\"false\" data-published=\"%s\" data-published-iso=\"%s\" data-updated=\"%s @%s\" data-updated-iso=\"%s\"><time datetime=\"%s\">%s</time></button>" $pubDisplay $pubISO $gitDisplay $gitHash $gitISO $pubISO $pubDisplay) -}}
+            {{- $gitFullHash := .Hash -}}
+            {{- $gitShortHash := strings.Truncate 7 "" $gitFullHash -}}
+            {{- $repoURL := strings.TrimRight "/" (site.Params.repoURL | default "") -}}
+            {{- $commitPart := "" -}}
+            {{- if $repoURL -}}
+                {{- $commitPart = printf "<a class=\"meta-commit-link\" href=\"%s/commit/%s\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"查看 Git 提交详情 (%s)\" hidden>@%s</a>" $repoURL $gitFullHash $gitShortHash $gitShortHash -}}
+            {{- else -}}
+                {{- $commitPart = printf "<span class=\"meta-commit-hash\" hidden>@%s</span>" $gitShortHash -}}
+            {{- end -}}
+            {{- $meta = $meta | append (printf "<span class=\"meta-date-group\"><button type=\"button\" class=\"meta-date-toggle\" title=\"点击查看最后更新时间\" aria-label=\"切换查看发布 / 更新时间\" aria-pressed=\"false\" data-published=\"%s\" data-published-iso=\"%s\" data-updated=\"%s\" data-updated-iso=\"%s\"><time datetime=\"%s\">%s</time></button>%s</span>" $pubDisplay $pubISO $gitDisplay $gitISO $pubISO $pubDisplay $commitPart) -}}
         {{- else -}}
             {{- $meta = $meta | append (printf "<time title=\"%s\" datetime=\"%s\">%s</time>" $pubISO $pubISO $pubDisplay) -}}
         {{- end -}}

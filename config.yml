@@ -48,6 +48,7 @@ params:
   description: "lisolaris's blog - 去抓住它吧 你所期望的那颗星"
   keywords: [lisolaris, 个人博客, 自动控制原理, 业余无线电, DIY, 硬件魔改, Hugo, Cloudflare, 技术笔记]
   author: lisolaris
+  repoURL: "https://github.com/lisolaris/lisolaris-blog"
   images: ["https://s.gravatar.com/avatar/ca6b899274fa556db7e5cf9c54325448"]
   DateFormat: "2006-01-02"
   defaultTheme: light

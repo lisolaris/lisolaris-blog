@@ -396,7 +396,11 @@ pre {
   border-right: none;
 }
 
-/* 文章顶部 meta 行日期点击切换（发布时间 ↔ 最后 commit 时间） */
+/* 文章顶部 meta 行日期点击切换（发布时间 ↔ 最后 commit 时间 + 独立 commit 详情链接） */
+.meta-date-group {
+  display: inline;
+}
+
 .meta-date-toggle {
   background: none;
   border: 0;
@@ -412,6 +416,29 @@ pre {
 .meta-date-toggle time:hover {
   text-decoration: underline dashed;
   text-underline-offset: 3px;
+}
+
+.meta-commit-link,
+.meta-commit-hash {
+  margin-inline-start: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-commit-link[hidden],
+.meta-commit-hash[hidden] {
+  display: none;
+}
+
+.post-meta .meta-commit-link {
+  color: var(--secondary);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  transition: color 0.18s ease;
+}
+
+.post-meta .meta-commit-link:hover {
+  color: var(--primary);
+  text-decoration-style: solid;
 }
 
 /* ============================================================
