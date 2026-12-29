@@ -27,12 +27,16 @@ draft: false
 
 另外最近在Gemini 4系列推出后深度使用了一个月，在一次成功率上Neon high感觉比GLM 5.4 high要高出许多，本站最近的一些[装修](#装修本站)即是由Neon完成的；Argon/Carbon的世界知识与综合能力也令人印象深刻。~~哈基米也很可爱~~
 
-{{< r2figure
-    r2path="midnight-chat/0x04/ai_chan_gemini.jpg"
-    caption="极其猫"
-    align=center
-    width=25%
->}}
+{{< gallery caption="[极其猫和她的朋友们](https://x.com/798145343h/status/2117498752202133939)">}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_gemini.jpg" caption="极其猫">}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_gpt.jpg" caption="防御龙" >}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_claude.jpg" caption="Claude" >}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_deepseek.jpg" caption="蓝色大肥鱼" >}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_glm.jpg" caption="GLM" >}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_grok.jpg" caption="Grok" >}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_qwen.jpg" caption="千问" >}}
+{{< r2figure r2path="midnight-chat/0x04/ai_chan_muse.jpg" caption="Muse" >}}
+{{< /gallery >}}
 
 ---
 
@@ -89,7 +93,7 @@ draft: false
 说到音乐，今天打开网易云音乐发现年度报告出了。今年我的年度专辑是极乐迪斯科的OST，这个游戏是去年底Epic商城赠送的时候玩的；在此之前曾在Steam上购买过，但过了一个小时查看评价了解到发行商干的龌龊事后还是退款了。
 
 {{< iframe
-    src="//music.163.com/outchain/player?type=2&id=2006478677&auto=1&height=66"
+    src="//music.163.com/outchain/player?type=2&id=2006478677&auto=0&height=66"
     border=false
     height=86
 >}}
@@ -101,7 +105,7 @@ draft: false
 年度报告里面还包含了好几首德彪西的音乐。实际上我的年度音乐是这首：
 
 {{< iframe
-    src="//music.163.com/outchain/player?type=2&id=26875197&auto=1&height=66"
+    src="//music.163.com/outchain/player?type=2&id=26875197&auto=0&height=66"
     border=false
     height=86
 >}}
@@ -111,7 +115,7 @@ draft: false
 年度报告里还有萨蒂的裸体舞曲：
 
 {{< iframe
-    src="//music.163.com/outchain/player?type=2&id=461918&auto=1&height=66"
+    src="//music.163.com/outchain/player?type=2&id=461918&auto=0&height=66"
     border=false
     height=86
 >}}
