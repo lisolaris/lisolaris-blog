@@ -1,6 +1,7 @@
 {{- /* 文章页增强脚本：
-   1. meta 行日期点击切换（发布时间 ↔ 最后 commit 时间与短 hash）
-   2. 右侧目录（TOC）当前章节高亮（scroll-spy）、面板内自动跟随可视区及 Esc 快捷收起 */ -}}
+   1. meta 行日期点击切换（发布时间 ↔ 最后 commit 时间与独立 commit 链接）
+   2. 右侧目录（TOC）当前章节高亮（scroll-spy）、面板内自动跟随可视区及 Esc 快捷收起
+   3. 画廊（.gallery）桌面端左右翻页按钮与原生 <dialog> 点击查看大图 */ -}}
 {{- if and (eq .Kind "page") (ne .Layout "archives") (ne .Layout "search") -}}
 <script>
 (function () {
@@ -34,61 +35,219 @@
 
     // 2. 右侧目录当前标题高亮、面板内部可视区跟随与 Esc 快捷收起
     var toc = document.querySelector("details.toc");
-    if (!toc) return;
+    if (toc) {
+        var inner = toc.querySelector(".inner");
+        var links = Array.prototype.slice.call(toc.querySelectorAll('.inner a[href^="#"]'));
+        var items = [];
+        links.forEach(function (link) {
+            var raw = link.getAttribute("href").slice(1);
+            if (!raw) return;
+            var el = document.getElementById(decodeURIComponent(raw));
+            if (el) items.push({ link: link, el: el });
+        });
 
-    var inner = toc.querySelector(".inner");
-    var links = Array.prototype.slice.call(toc.querySelectorAll('.inner a[href^="#"]'));
-    var items = [];
-    links.forEach(function (link) {
-        var raw = link.getAttribute("href").slice(1);
-        if (!raw) return;
-        var el = document.getElementById(decodeURIComponent(raw));
-        if (el) items.push({ link: link, el: el });
-    });
-
-    if (items.length > 0) {
-        var ticking = false;
-        var lastActive = null;
-        var updateActive = function () {
-            var threshold = 110;
-            var current = null;
-            for (var i = 0; i < items.length; i++) {
-                if (items[i].el.getBoundingClientRect().top <= threshold) {
-                    current = items[i];
-                } else {
-                    break;
-                }
-            }
-            for (var j = 0; j < items.length; j++) {
-                items[j].link.classList.toggle("active", items[j] === current);
-            }
-            if (current && current.link !== lastActive) {
-                lastActive = current.link;
-                if (toc.open && inner && inner.scrollHeight > inner.clientHeight) {
-                    var linkTop = current.link.offsetTop - inner.offsetTop;
-                    var linkBottom = linkTop + current.link.offsetHeight;
-                    if (linkTop < inner.scrollTop + 16) {
-                        inner.scrollTop = Math.max(0, linkTop - 16);
-                    } else if (linkBottom > inner.scrollTop + inner.clientHeight - 16) {
-                        inner.scrollTop = linkBottom - inner.clientHeight + 16;
+        if (items.length > 0) {
+            var ticking = false;
+            var lastActive = null;
+            var updateActive = function () {
+                var threshold = 110;
+                var current = null;
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].el.getBoundingClientRect().top <= threshold) {
+                        current = items[i];
+                    } else {
+                        break;
                     }
                 }
-            }
-            ticking = false;
-        };
+                for (var j = 0; j < items.length; j++) {
+                    items[j].link.classList.toggle("active", items[j] === current);
+                }
+                if (current && current.link !== lastActive) {
+                    lastActive = current.link;
+                    if (toc.open && inner && inner.scrollHeight > inner.clientHeight) {
+                        var linkTop = current.link.offsetTop - inner.offsetTop;
+                        var linkBottom = linkTop + current.link.offsetHeight;
+                        if (linkTop < inner.scrollTop + 16) {
+                            inner.scrollTop = Math.max(0, linkTop - 16);
+                        } else if (linkBottom > inner.scrollTop + inner.clientHeight - 16) {
+                            inner.scrollTop = linkBottom - inner.clientHeight + 16;
+                        }
+                    }
+                }
+                ticking = false;
+            };
 
-        window.addEventListener("scroll", function () {
-            if (!ticking) {
-                ticking = true;
-                requestAnimationFrame(updateActive);
+            window.addEventListener("scroll", function () {
+                if (!ticking) {
+                    ticking = true;
+                    requestAnimationFrame(updateActive);
+                }
+            }, { passive: true });
+            updateActive();
+        }
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && toc.open) {
+                toc.open = false;
             }
-        }, { passive: true });
-        updateActive();
+        });
     }
 
-    document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && toc.open) {
-            toc.open = false;
+    // 3. 画廊（.gallery）：桌面端左右翻页按钮与原生 <dialog> 原图预览
+    var galleries = document.querySelectorAll(".gallery");
+    if (!galleries.length) return;
+
+    var lightbox = null;
+    var lbImg = null;
+    var lbCaption = null;
+    var lbCounter = null;
+    var lbPrev = null;
+    var lbNext = null;
+    var lbItems = [];
+    var lbIndex = 0;
+
+    function ensureLightbox() {
+        if (lightbox) return lightbox;
+        var dlg = document.createElement("dialog");
+        dlg.className = "gallery-lightbox";
+        dlg.setAttribute("aria-label", "查看大图");
+        dlg.innerHTML =
+            '<button type="button" class="gallery-lightbox-btn gallery-lightbox-close" aria-label="关闭">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+            '</button>' +
+            '<button type="button" class="gallery-lightbox-btn gallery-lightbox-prev" aria-label="上一张">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>' +
+            '</button>' +
+            '<div class="gallery-lightbox-stage">' +
+            '<img class="gallery-lightbox-img" alt="" />' +
+            '<div class="gallery-lightbox-meta">' +
+            '<span class="gallery-lightbox-caption"></span>' +
+            '<span class="gallery-lightbox-counter"></span>' +
+            '</div>' +
+            '</div>' +
+            '<button type="button" class="gallery-lightbox-btn gallery-lightbox-next" aria-label="下一张">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
+            '</button>';
+        document.body.appendChild(dlg);
+
+        lbImg = dlg.querySelector(".gallery-lightbox-img");
+        lbCaption = dlg.querySelector(".gallery-lightbox-caption");
+        lbCounter = dlg.querySelector(".gallery-lightbox-counter");
+        lbPrev = dlg.querySelector(".gallery-lightbox-prev");
+        lbNext = dlg.querySelector(".gallery-lightbox-next");
+
+        dlg.querySelector(".gallery-lightbox-close").addEventListener("click", function () {
+            dlg.close();
+        });
+        lbPrev.addEventListener("click", function (e) {
+            e.stopPropagation();
+            showLightboxIndex(lbIndex - 1);
+        });
+        lbNext.addEventListener("click", function (e) {
+            e.stopPropagation();
+            showLightboxIndex(lbIndex + 1);
+        });
+        dlg.addEventListener("click", function (e) {
+            if (e.target === dlg || e.target.classList.contains("gallery-lightbox-stage")) {
+                dlg.close();
+            }
+        });
+        dlg.addEventListener("keydown", function (e) {
+            if (lbItems.length <= 1) return;
+            if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                showLightboxIndex(lbIndex - 1);
+            } else if (e.key === "ArrowRight") {
+                e.preventDefault();
+                showLightboxIndex(lbIndex + 1);
+            }
+        });
+
+        lightbox = dlg;
+        return dlg;
+    }
+
+    function showLightboxIndex(idx) {
+        if (!lbItems.length) return;
+        lbIndex = (idx + lbItems.length) % lbItems.length;
+        var item = lbItems[lbIndex];
+        lbImg.src = item.src;
+        lbImg.alt = item.caption || "";
+        lbCaption.textContent = item.caption || "";
+        lbCaption.hidden = !item.caption;
+        var multi = lbItems.length > 1;
+        lbCounter.textContent = multi ? (lbIndex + 1) + " / " + lbItems.length : "";
+        lbCounter.hidden = !multi;
+        lbPrev.hidden = !multi;
+        lbNext.hidden = !multi;
+    }
+
+    Array.prototype.forEach.call(galleries, function (gallery) {
+        var track = gallery.querySelector(".gallery-track");
+        if (!track) return;
+
+        // 3.1 横向滚动按钮状态与点击滚动
+        var prevBtn = gallery.querySelector(".gallery-nav-prev");
+        var nextBtn = gallery.querySelector(".gallery-nav-next");
+        if (prevBtn && nextBtn) {
+            var rafPending = false;
+            var updateNav = function () {
+                rafPending = false;
+                var maxScroll = track.scrollWidth - track.clientWidth;
+                if (maxScroll <= 2) {
+                    prevBtn.hidden = true;
+                    nextBtn.hidden = true;
+                    return;
+                }
+                prevBtn.hidden = track.scrollLeft <= 2;
+                nextBtn.hidden = track.scrollLeft >= maxScroll - 2;
+            };
+            var scheduleUpdate = function () {
+                if (!rafPending) {
+                    rafPending = true;
+                    requestAnimationFrame(updateNav);
+                }
+            };
+
+            prevBtn.addEventListener("click", function () {
+                track.scrollBy({ left: -Math.max(200, Math.round(track.clientWidth * 0.75)), behavior: "smooth" });
+            });
+            nextBtn.addEventListener("click", function () {
+                track.scrollBy({ left: Math.max(200, Math.round(track.clientWidth * 0.75)), behavior: "smooth" });
+            });
+
+            track.addEventListener("scroll", scheduleUpdate, { passive: true });
+            window.addEventListener("resize", scheduleUpdate, { passive: true });
+            if (typeof ResizeObserver !== "undefined") {
+                var ro = new ResizeObserver(scheduleUpdate);
+                ro.observe(track);
+            }
+            Array.prototype.forEach.call(track.querySelectorAll("img"), function (img) {
+                if (!img.complete) {
+                    img.addEventListener("load", scheduleUpdate, { once: true });
+                }
+            });
+            updateNav();
+        }
+
+        // 3.2 点击未包 <a> 的图片打开原图预览弹窗
+        if (gallery.dataset.lightbox === "true" && typeof HTMLDialogElement !== "undefined") {
+            var zoomable = [];
+            Array.prototype.forEach.call(track.querySelectorAll("figure > img"), function (img) {
+                if (img.closest("a")) return;
+                var fig = img.closest("figure");
+                var capEl = fig && fig.querySelector("figcaption");
+                var caption = (capEl && capEl.textContent.trim()) || img.getAttribute("alt") || "";
+                var cleanSrc = (img.currentSrc || img.getAttribute("src") || "").split("#")[0];
+                var idx = zoomable.length;
+                zoomable.push({ src: cleanSrc, caption: caption });
+                img.addEventListener("click", function () {
+                    var dlg = ensureLightbox();
+                    lbItems = zoomable;
+                    showLightboxIndex(idx);
+                    if (!dlg.open) dlg.showModal();
+                });
+            });
         }
     });
 })();

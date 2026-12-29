@@ -749,3 +749,306 @@ details.toc a.active {
 .md-content figure.embed-iframe.align-right > figcaption {
   text-align: end;
 }
+
+/* ============================================================
+   7. 图片画廊容器（gallery shortcode，包裹 r2figure / figure）
+   ============================================================ */
+.md-content .gallery {
+  margin: 1.35em 0;
+}
+
+.md-content .gallery-viewport {
+  position: relative;
+}
+
+/* 7.1 单行紧凑横排滑动模式（默认） */
+.md-content .gallery-scroll .gallery-track {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--gallery-gap, 10px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tertiary) transparent;
+}
+
+.md-content .gallery-scroll.gallery-align-center .gallery-track {
+  justify-content: safe center;
+}
+
+.md-content .gallery-scroll .gallery-track > figure {
+  flex: 0 0 auto;
+  display: table;
+  margin: 0;
+  scroll-snap-align: start;
+  text-align: center;
+}
+
+.md-content .gallery-scroll .gallery-track > figure img {
+  display: block;
+  height: var(--gallery-height, clamp(180px, 25vh, 260px));
+  width: auto;
+  max-width: none;
+  margin: 0;
+  border-radius: var(--radius);
+}
+
+.md-content .gallery-scroll .gallery-track > figure > figcaption {
+  display: table-caption;
+  caption-side: bottom;
+  margin: 6px 0 0;
+  text-align: center;
+}
+
+/* 7.2 多列网格模式（layout="grid"） */
+.md-content .gallery-grid .gallery-track {
+  display: grid;
+  grid-template-columns: repeat(var(--gallery-cols, 3), minmax(0, 1fr));
+  gap: var(--gallery-gap, 12px);
+  align-items: start;
+}
+
+.md-content .gallery-grid .gallery-track > figure {
+  margin: 0;
+  text-align: center;
+}
+
+.md-content .gallery-grid .gallery-track > figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border-radius: var(--radius);
+}
+
+.md-content .gallery-grid.gallery-fixed-height .gallery-track > figure img {
+  height: var(--gallery-height);
+  object-fit: cover;
+}
+
+.md-content .gallery-grid .gallery-track > figure > figcaption {
+  margin: 6px 0 0;
+  text-align: center;
+}
+
+@media screen and (max-width: 640px) {
+  .md-content .gallery-grid .gallery-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 画廊内单图图注与整组总说明 */
+.md-content .gallery-track > figure > figcaption > p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--secondary);
+  margin: 0;
+}
+
+.md-content .gallery-track > figure > a {
+  display: block;
+  border-bottom: none;
+}
+
+.md-content .gallery[data-lightbox="true"] .gallery-track > figure > img {
+  cursor: zoom-in;
+  transition: opacity 0.18s ease;
+}
+
+.md-content .gallery[data-lightbox="true"] .gallery-track > figure > img:hover {
+  opacity: 0.92;
+}
+
+.md-content .gallery-caption {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--secondary);
+  text-align: center;
+}
+
+/* 7.3 桌面端左右翻页微调按钮（与回顶按钮统一的浅灰线框圆钮风格） */
+.md-content .gallery-nav {
+  position: absolute;
+  top: calc(var(--gallery-height, clamp(180px, 25vh, 260px)) / 2 + 2px);
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--toc-border);
+  background: color-mix(in srgb, var(--theme) 86%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--secondary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  opacity: 0.82;
+  transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+[data-theme="dark"] .md-content .gallery-nav {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.md-content .gallery-nav:hover {
+  opacity: 1;
+  color: var(--heading-ink);
+  border-color: color-mix(in srgb, var(--secondary) 45%, transparent);
+  background: var(--theme);
+}
+
+.md-content .gallery-nav-prev {
+  left: 8px;
+}
+
+.md-content .gallery-nav-next {
+  right: 8px;
+}
+
+.md-content .gallery-nav[hidden] {
+  display: none;
+}
+
+@media (hover: none) {
+  .md-content .gallery-nav {
+    display: none;
+  }
+}
+
+/* 7.4 原生 <dialog> 原图预览弹窗 */
+html:has(dialog.gallery-lightbox[open]) {
+  overflow: hidden;
+}
+
+dialog.gallery-lightbox {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f3f4f6;
+  overflow: hidden;
+}
+
+dialog.gallery-lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.gallery-lightbox::backdrop {
+  background: rgba(12, 14, 18, 0.82);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.gallery-lightbox-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: min(92vw, 1280px);
+  max-height: 92dvh;
+  padding: 16px;
+}
+
+.gallery-lightbox-img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92dvh - 76px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.gallery-lightbox-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(243, 244, 246, 0.9);
+  text-align: center;
+}
+
+.gallery-lightbox-counter {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(243, 244, 246, 0.62);
+}
+
+.gallery-lightbox-btn {
+  position: fixed;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(22, 23, 26, 0.72);
+  color: #f3f4f6;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.gallery-lightbox-btn:hover {
+  background: rgba(22, 23, 26, 0.92);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.gallery-lightbox-btn[hidden] {
+  display: none;
+}
+
+.gallery-lightbox-close {
+  top: 18px;
+  right: 18px;
+}
+
+.gallery-lightbox-prev {
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.gallery-lightbox-next {
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+@media screen and (max-width: 640px) {
+  .gallery-lightbox-prev {
+    left: 10px;
+  }
+
+  .gallery-lightbox-next {
+    right: 10px;
+  }
+
+  .gallery-lightbox-close {
+    top: 12px;
+    right: 12px;
+  }
+}

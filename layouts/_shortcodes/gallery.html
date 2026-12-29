@@ -1,0 +1,101 @@
+{{- /*
+  通用画廊/图集排版 Shortcode，用于包裹 r2figure / figure 等子组件。
+  外层容器负责排版、滚动与交互增强，内层 r2figure 继续负责单图加载、图注与外链。
+  支持参数：
+    layout   - "scroll"（默认，单行紧凑横排可滑动）或 "grid"（多列网格）
+    height   - scroll 模式下的统一图片高度，默认 "clamp(180px, 25vh, 260px)"；纯数字自动补 px
+    gap      - 图片间距，默认 "10px"；纯数字自动补 px
+    cols     - grid 模式下的列数，默认 "3"
+    align    - scroll 模式下内容不足一行时的对齐方式："left"（默认）或 "center"
+    caption  - 整组画廊底部的总说明（支持行内 Markdown）
+    lightbox - 是否开启点击查看大图弹窗，默认 true（设 false 关闭）
+    class    - 附加自定义 CSS 类名
+    anchor   - 容器定位锚点 id
+*/ -}}
+{{- $layout := "scroll" -}}
+{{- $height := "" -}}
+{{- $gap := "" -}}
+{{- $cols := "" -}}
+{{- $align := "left" -}}
+{{- $caption := "" -}}
+{{- $lightbox := true -}}
+{{- $class := "" -}}
+{{- $anchor := "" -}}
+
+{{- if .IsNamedParams -}}
+  {{- with .Get "layout" -}}{{- $layout = lower (strings.TrimSpace (printf "%v" .)) -}}{{- end -}}
+  {{- with .Get "height" -}}{{- $height = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "gap" -}}{{- $gap = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "cols" -}}{{- $cols = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "align" -}}{{- $align = lower (strings.TrimSpace (printf "%v" .)) -}}{{- end -}}
+  {{- with .Get "caption" -}}{{- $caption = printf "%v" . -}}{{- end -}}
+  {{- if isset .Params "lightbox" -}}
+    {{- $val := .Get "lightbox" -}}
+    {{- if or (eq $val false) (eq (lower (printf "%v" $val)) "false") (eq (printf "%v" $val) "0") -}}
+      {{- $lightbox = false -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with .Get "class" -}}{{- $class = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+  {{- with .Get "anchor" -}}{{- $anchor = strings.TrimSpace (printf "%v" .) -}}{{- end -}}
+{{- end -}}
+
+{{- if not (or (eq $layout "scroll") (eq $layout "grid")) -}}
+  {{- $layout = "scroll" -}}
+{{- end -}}
+{{- if and $height (findRE `^[0-9]+(\.[0-9]+)?$` $height) -}}
+  {{- $height = printf "%spx" $height -}}
+{{- end -}}
+{{- if and $gap (findRE `^[0-9]+(\.[0-9]+)?$` $gap) -}}
+  {{- $gap = printf "%spx" $gap -}}
+{{- end -}}
+
+{{- $captionHTML := "" -}}
+{{- $captionPlain := "" -}}
+{{- with $caption -}}
+  {{- $captionHTML = $.Page.RenderString . -}}
+  {{- $captionPlain = $captionHTML | plainify | htmlUnescape | strings.TrimSpace -}}
+{{- end -}}
+
+{{- $classes := slice "gallery" (printf "gallery-%s" $layout) -}}
+{{- if eq $align "center" -}}
+  {{- $classes = $classes | append "gallery-align-center" -}}
+{{- end -}}
+{{- if and (eq $layout "grid") $height -}}
+  {{- $classes = $classes | append "gallery-fixed-height" -}}
+{{- end -}}
+{{- if $class -}}
+  {{- $classes = $classes | append $class -}}
+{{- end -}}
+
+{{- $styles := slice -}}
+{{- if $height -}}
+  {{- $styles = $styles | append (printf "--gallery-height: %s" $height) -}}
+{{- end -}}
+{{- if $gap -}}
+  {{- $styles = $styles | append (printf "--gallery-gap: %s" $gap) -}}
+{{- end -}}
+{{- if and (eq $layout "grid") $cols -}}
+  {{- $styles = $styles | append (printf "--gallery-cols: %s" $cols) -}}
+{{- end -}}
+{{- $styleAttr := delimit $styles "; " -}}
+
+{{- $ariaLabel := $captionPlain | default "图片画廊" -}}
+
+<div{{ with $anchor }} id="{{ . }}"{{ end }} class="{{ delimit $classes " " }}"{{ with $styleAttr }} style="{{ . | safeCSS }}"{{ end }} role="region" aria-label="{{ $ariaLabel }}"{{ if $lightbox }} data-lightbox="true"{{ end }}>
+  <div class="gallery-viewport">
+    <div class="gallery-track">
+      {{- .Inner -}}
+    </div>
+    {{- if eq $layout "scroll" -}}
+    <button type="button" class="gallery-nav gallery-nav-prev" aria-label="向左滚动" hidden>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <button type="button" class="gallery-nav gallery-nav-next" aria-label="向右滚动" hidden>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
+    {{- end -}}
+  </div>
+  {{- with $captionHTML -}}
+  <p class="gallery-caption">{{ . }}</p>
+  {{- end -}}
+</div>
