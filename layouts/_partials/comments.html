@@ -1,6 +1,8 @@
 {{- /*
 评论区：giscus（通过 PaperMod 原生 layouts/_partials/comments.html 钩子渲染，
 仅在文章页且 params.comments 为 true 时生效，自动排除列表/归档/搜索/404 页）。
+通过 IntersectionObserver 在滚动接近评论区（或 URL 锚点直达 #comments）时再加载 client.js，
+避免首屏触发 giscus.app 的 JS/CSS 请求与额外 TLS 握手。
 主题跟随 PaperMod 的 html[data-theme="dark"] 切换 noborder_light / noborder_dark。
 */ -}}
 {{- if not .Params.disableComments -}}
@@ -13,7 +15,12 @@
 
     var giscusOrigin = "https://giscus.app";
     var root = document.documentElement;
+    var container = document.getElementById("comments");
+    if (!container) return;
+
+    var loaded = false;
     var lastTheme = null;
+    var syncedOnReady = false;
 
     function currentTheme() {
         return root.dataset.theme === "dark" ? "noborder_dark" : "noborder_light";
@@ -31,37 +38,41 @@
         );
     }
 
-    var initialTheme = currentTheme();
-    lastTheme = initialTheme;
+    function loadGiscus() {
+        if (loaded) return;
+        loaded = true;
 
-    var script = document.createElement("script");
-    script.src = giscusOrigin + "/client.js";
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.setAttribute("data-repo", "lisolaris/lisolaris-blog");
-    script.setAttribute("data-repo-id", "R_kgDOI1UN9A");
-    script.setAttribute("data-category", "Announcements");
-    script.setAttribute("data-category-id", "DIC_kwDOI1UN9M4CoQUt");
-    script.setAttribute("data-mapping", "title");
-    script.setAttribute("data-strict", "1");
-    script.setAttribute("data-reactions-enabled", "1");
-    script.setAttribute("data-emit-metadata", "0");
-    script.setAttribute("data-input-position", "top");
-    script.setAttribute("data-theme", initialTheme);
-    script.setAttribute("data-lang", "zh-CN");
-    script.setAttribute("data-loading", "lazy");
-    document.getElementById("comments").appendChild(script);
+        var initialTheme = currentTheme();
+        lastTheme = initialTheme;
+
+        var script = document.createElement("script");
+        script.src = giscusOrigin + "/client.js";
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.setAttribute("data-repo", "lisolaris/lisolaris-blog");
+        script.setAttribute("data-repo-id", "R_kgDOI1UN9A");
+        script.setAttribute("data-category", "Announcements");
+        script.setAttribute("data-category-id", "DIC_kwDOI1UN9M4CoQUt");
+        script.setAttribute("data-mapping", "title");
+        script.setAttribute("data-strict", "1");
+        script.setAttribute("data-reactions-enabled", "1");
+        script.setAttribute("data-emit-metadata", "0");
+        script.setAttribute("data-input-position", "top");
+        script.setAttribute("data-theme", initialTheme);
+        script.setAttribute("data-lang", "zh-CN");
+        script.setAttribute("data-loading", "lazy");
+        container.appendChild(script);
+    }
 
     // PaperMod v0.158+ 通过 html[data-theme] 切换深浅色
     new MutationObserver(function () {
-        syncTheme(false);
+        if (loaded) syncTheme(false);
     }).observe(root, {
         attributes: true,
         attributeFilter: ["data-theme"]
     });
 
     // giscus iframe 就绪后仅同步一次，避免在 resize 消息时反复触发 postMessage
-    var syncedOnReady = false;
     window.addEventListener("message", function (event) {
         if (event.origin !== giscusOrigin) return;
         if (!event.data || !event.data.giscus) return;
@@ -70,6 +81,28 @@
             syncTheme(true);
         }
     });
+
+    if (window.location.hash === "#comments" || typeof IntersectionObserver === "undefined") {
+        loadGiscus();
+    } else {
+        var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+                if (entries[i].isIntersecting) {
+                    io.disconnect();
+                    loadGiscus();
+                    break;
+                }
+            }
+        }, { rootMargin: "400px 0px" });
+        io.observe(container);
+
+        window.addEventListener("hashchange", function () {
+            if (window.location.hash === "#comments") {
+                io.disconnect();
+                loadGiscus();
+            }
+        });
+    }
 })();
 </script>
 {{- end -}}
