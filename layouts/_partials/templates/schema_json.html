@@ -5,7 +5,7 @@ Differences from upstream (re-apply after theme updates):
    always produce sequential positions starting at 1 (Home -> Section -> Page).
 2. Emit BlogPosting only for real articles in site.Params.mainSections (not /archives/ or /search/).
 3. Normalize whitespace in description, fall back dateModified to PublishDate when zero,
-   and emit BCP 47 inLanguage (e.g. zh-CN).
+   omit bloated articleBody from <head> JSON-LD, and emit BCP 47 inLanguage (e.g. zh-CN).
 */ -}}
 {{ if .IsHome }}
 <script type="application/ld+json">
@@ -75,7 +75,6 @@ Differences from upstream (re-apply after theme updates):
     {{ range $i, $e := .Params.tags }}{{ if $i }}, {{ end }}{{ $e }}{{ end }}
     {{- end }}
   ],
-  "articleBody": {{ .Plain | htmlUnescape }},
   "wordCount": "{{ .WordCount }}",
   "inLanguage": {{ site.Language.Locale | default site.Language.Lang | default "zh-CN" }},
   {{ if .Params.cover.image -}}

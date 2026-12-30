@@ -70,37 +70,46 @@ Differences from upstream (re-apply after theme updates):
 <meta name="naver-site-verification" content="{{ site.Params.analytics.naver.SiteVerificationTag }}">
 {{- end }}
 
+{{- /* Styles: load critical render-blocking stylesheet before external font preloads */}}
+{{- /* bundled once per language, identical for every page */}}
+{{- partialCached "templates/stylesheet.html" . site.Language.Lang }}
+
 {{- /* Self-hosted HarmonyOS Sans SC (Regular 100-550 + Bold 551-900; no Medium weight).
-       Single merged & interleaved async CSS avoids render-blocking R2 CSS waterfalls;
-       core first-paint woff2 slices are preloaded directly. */}}
+       Use crossorigin on font CSS preloads so they reuse the single preconnect crossorigin
+       HTTP/2 connection to s3.sorali.org instead of opening a second TLS handshake. */}}
 {{- $fontBase := "https://s3.sorali.org/fonts" }}
 <link rel="preconnect" href="https://s3.sorali.org" crossorigin>
+{{- $needsR2Images := and .IsPage (ne .Layout "archives") (ne .Layout "search") (strings.Contains .Content "https://r2.sorali.org/") }}
+{{- if $needsR2Images }}
+<link rel="preconnect" href="https://r2.sorali.org">
+{{- end }}
 <link rel="preload" href="{{ printf "%s/harmonyos-sans-sc/regular/HarmonyOSSansSC-regular-00.woff2" $fontBase }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ printf "%s/harmonyos-sans-sc/regular/HarmonyOSSansSC-regular-01.woff2" $fontBase }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ printf "%s/harmonyos-sans-sc/bold/HarmonyOSSansSC-bold-01.woff2" $fontBase }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ printf "%s/harmonyos-sans-sc/fonts.css" $fontBase }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="{{ printf "%s/harmonyos-sans-sc/fonts.css" $fontBase }}"></noscript>
-{{- /* Load LXGW WenKai + Source Serif 4 Italic on demand only when the page actually contains <em>/<i> */}}
+<link rel="preload" href="{{ printf "%s/harmonyos-sans-sc/fonts.css" $fontBase }}" as="style" crossorigin onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{{ printf "%s/harmonyos-sans-sc/fonts.css" $fontBase }}" crossorigin></noscript>
+
+{{- /* Load LXGW WenKai + Source Serif 4 Italic on demand only when the page contains <em>/<i>.
+       Inline the single Source Serif 4 @font-face with explicit Latin unicode-range so pure-CJK <em>
+       never downloads the 179 KB Latin italic woff2 or delays LXGW WenKai fallback. */}}
 {{- $needsEmFont := and .IsPage (ne .Layout "archives") (ne .Layout "search") (gt (len (findRE `<(em|i)([ >])` .Content)) 0) }}
 {{- if $needsEmFont }}
-<link rel="preload" href="{{ printf "%s/lxgw-wenkai/result.css" $fontBase }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="preload" href="{{ printf "%s/source-serif-italic/fonts.css" $fontBase }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript>
-<link rel="stylesheet" href="{{ printf "%s/lxgw-wenkai/result.css" $fontBase }}">
-<link rel="stylesheet" href="{{ printf "%s/source-serif-italic/fonts.css" $fontBase }}">
-</noscript>
+<link rel="preload" href="{{ printf "%s/lxgw-wenkai/result.css" $fontBase }}" as="style" crossorigin onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{{ printf "%s/lxgw-wenkai/result.css" $fontBase }}" crossorigin></noscript>
+<style>
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:200 900;font-display:swap;src:url("{{ $fontBase }}/source-serif-italic/SourceSerif4-Italic-latin.woff2") format("woff2");unicode-range:U+0000-02FF,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-22FF}
+</style>
 {{- end }}
 
-{{- /* Load Cascadia Mono on demand only when the page actually contains <code>/<pre> */}}
+{{- /* Load Cascadia Mono on demand only when the page contains <code>/<pre>.
+       Inline the 2 @font-face rules directly to avoid an extra CSS round-trip. */}}
 {{- $needsMonoFont := and .IsPage (ne .Layout "archives") (ne .Layout "search") (gt (len (findRE `<(code|pre)([ >])` .Content)) 0) }}
 {{- if $needsMonoFont }}
-<link rel="preload" href="{{ printf "%s/cascadia-mono/fonts.css" $fontBase }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="{{ printf "%s/cascadia-mono/fonts.css" $fontBase }}"></noscript>
+<style>
+@font-face{font-family:"Cascadia Mono";font-style:normal;font-weight:200 700;font-display:swap;src:local("Cascadia Mono"),url("{{ $fontBase }}/cascadia-mono/CascadiaMono-latin.woff2") format("woff2");unicode-range:U+20-7E,U+A0-FF,U+2000-206F,U+2100-22FF,U+2500-25FF}
+@font-face{font-family:"Cascadia Mono";font-style:italic;font-weight:200 700;font-display:swap;src:local("Cascadia Mono Italic"),url("{{ $fontBase }}/cascadia-mono/CascadiaMono-Italic-latin.woff2") format("woff2");unicode-range:U+20-7E,U+A0-FF,U+2000-206F,U+2100-22FF,U+2500-25FF}
+</style>
 {{- end }}
-
-{{- /* Styles */}}
-{{- /* bundled once per language, identical for every page */}}
-{{- partialCached "templates/stylesheet.html" . site.Language.Lang }}
 
 {{- /* Search */}}
 {{- if (eq .Layout `search`) -}}
